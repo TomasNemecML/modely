@@ -4,10 +4,19 @@
 
 	async function getShelves() {
 		try {
-			const records = await pb.collection("Kategorie").getFullList({
-				sort: "Cislo",
-			});
-			return records;
+			const [records, models] = await Promise.all([
+				pb.collection("Kategorie").getFullList({ sort: "Cislo" }),
+				pb.collection("Modely").getFullList({ fields: "Policka" }),
+			]);
+			const counts = new Map();
+			for (const model of models) {
+				const key = model.Policka;
+				counts.set(key, (counts.get(key) || 0) + 1);
+			}
+			return records.map((shelf) => ({
+				...shelf,
+				modelCount: counts.get(shelf.id) || 0,
+			}));
 		} catch (e) {
 			console.error(e);
 			return [];
@@ -61,6 +70,9 @@
 					<div class="grow p-6">
 						<div class="text-aviation-accent text-[10px] font-bold uppercase tracking-[0.2em] mb-2">
 							#{shelf.Cislo}
+							<span class="ml-2 text-slate-400 font-medium normal-case tracking-normal">
+								({shelf.modelCount} {shelf.modelCount === 1 ? "model" : "modelov"})
+							</span>
 						</div>
 						<h3 class="text-2xl font-bold group-hover:text-aviation-accent transition-colors">
 							{shelf.Nazov || shelf.Name || ""}
